@@ -802,3 +802,32 @@ ambientSchedule(4000);
   }
 }
 </style>
+
+<style>
+@media(max-width:680px){
+ #assessmentOverlay.sceneOverlay {position:relative;inset:auto;width:calc(100% - 56px);margin:12px auto 12px 0;padding:0;background:none;backdrop-filter:none;scroll-margin-top:65px}
+ #assessmentOverlay .assessmentSpread {box-sizing:border-box;width:100%;height:auto;grid-template-columns:minmax(0,1fr);gap:15px;padding:42px 15px 16px;background:#fff7e5!important;border:3px double #bda072;border-radius:14px;font-size:15px}
+ #assessmentOverlay .assessmentSpread>div {overflow:visible}
+ #assessmentOverlay .assessmentSpread>div+div {border-top:1px solid #d6c09a;padding-top:12px}
+ #assessmentOverlay .assessmentSpread h3 {font-size:18px}
+ #assessmentOverlay .sceneClose {width:36px;height:36px;top:5px;right:7px;font-size:23px}
+}
+</style>
+<script>
+(() => {
+  const panel = document.getElementById('assessmentOverlay');
+  const scene = panel.closest('.scene');
+  const anchor = document.createComment('Assessment panel desktop position');
+  panel.before(anchor);
+  const narrow = matchMedia('(max-width:680px)');
+  function placePanel(){
+    if (narrow.matches) scene.after(panel);
+    else anchor.after(panel);
+  }
+  narrow.addEventListener('change', placePanel);
+  placePanel();
+  new MutationObserver(() => {
+    if (narrow.matches && !panel.hidden) panel.scrollIntoView({block:'nearest'});
+  }).observe(panel, {attributes:true,attributeFilter:['hidden']});
+})();
+</script>
