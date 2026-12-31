@@ -104,7 +104,7 @@ function ambientTick(){
  try{if(!JSON.parse(localStorage.getItem(KEY)||'[]').includes(0))choices.push(['A souvenir is waiting for you at the end of this chapter.','letter'])}catch{}
  let item=ambientFirst?['Welcome'+(readName()?', '+readName():'')+'! Shall we explore the historical archive?','wave']:choices.filter(x=>!ambientSeen.has(x[0]))[Math.floor(Math.random()*choices.filter(x=>!ambientSeen.has(x[0])).length)];
  if(!item)return;
- if(ambientFirst)item=[item[0]+" I'll pop in with little tips along the way. Prefer a quiet journey? Just tap the ×. ♡",item[1]];
+ if(ambientFirst)item=[item[0]+" I'll pop in with little tips. Prefer a quiet journey? Just tap the X.",item[1]];
  ambientFirst=false;ambientSeen.add(item[0]);ambientStarting=true;petSay(...item);ambientStarting=false;ambientOpen=true;
  ambientTimer=setTimeout(()=>{if(!ambientOpen)return;speech.classList.add('ambient-fade');ambientTimer=setTimeout(()=>{if(ambientOpen){hide();ambientOpen=false;speech.classList.remove('ambient-fade')}},350)},Math.max(8000,item[0].length*17+6000));
  ambientSchedule(30000+Math.random()*30000);
