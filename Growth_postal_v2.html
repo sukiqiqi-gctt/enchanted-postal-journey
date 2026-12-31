@@ -308,7 +308,7 @@ if(motion)head.onpointermove=e=>{head.style.setProperty('--x',(e.clientX/innerWi
 function stars(parent,n){for(let i=0;i<n;i++){let s=document.createElement('i'),p=i%3===0;s.className=p?'petal':'spark';s.style.cssText='left:'+Math.random()*98+'%;animation-delay:-'+Math.random()*16+'s;'+(p?'animation-duration:'+(10+Math.random()*12)+'s':'top:'+Math.random()*96+'%;font-size:'+(9+Math.random()*17)+'px');s.setAttribute('aria-hidden','true');s.textContent=p?'':'✦';parent.append(s)}}
 stars(head,56);stars($('.caseScene'),15)
 const letters=all('.choice button'),paper=$('.paper'),notes=['What is officially planned and taught? The syllabus sets out shared content and learning goals.','What goes untaught? Omitted ideas and perspectives shape what students have a chance to learn.','21 October · Almost an hour later… still thinking about one exit ticket!']
-function openNote(i){let b=letters[i],close=b.getAttribute('aria-pressed')==='true';letters.forEach(x=>x.setAttribute('aria-pressed','false'));$('.choice').classList.toggle('read',!close);paper.hidden=close;if(close)return;b.setAttribute('aria-pressed','true');paper.innerHTML='<b>'+(['Formal Curriculum','Null Curriculum','Tick, tock…'][i])+'</b>'+notes[i];anim(paper,[{transform:'translate('+(i===0?-78:i===1?78:0)+'%,'+(i===2?-55:50)+'%) scale(.2) rotate(-15deg)',opacity:0},{transform:'translateY(-6px) scale(1.02)',opacity:1},{transform:'none'}],820);anim(b.firstChild,[{transform:'none'},{transform:i===2?'rotate(355deg)':'translateY(-18px) rotate(-9deg)'},{transform:i===2?'rotate(360deg)':'none'}],950)}
+function openNote(i){let b=letters[i],close=b.getAttribute('aria-pressed')==='true';letters.forEach(x=>x.setAttribute('aria-pressed','false'));$('.choice').classList.toggle('read',!close);paper.hidden=close;if(close)return;b.setAttribute('aria-pressed','true');paper.innerHTML='<b>'+(['Formal Curriculum','Null Curriculum','Tick, tock…'][i])+'</b>'+notes[i];anim(paper,matchMedia('(max-width:590px)').matches?[{opacity:0},{opacity:1}]:[{transform:'translate('+(i===0?-78:i===1?78:0)+'%,'+(i===2?-55:50)+'%) scale(.2) rotate(-15deg)',opacity:0},{transform:'translateY(-6px) scale(1.02)',opacity:1},{transform:'none'}],820);anim(b.firstChild,[{transform:'none'},{transform:i===2?'rotate(355deg)':'translateY(-18px) rotate(-9deg)'},{transform:i===2?'rotate(360deg)':'none'}],950)}
 letters.forEach((b,i)=>b.onclick=()=>openNote(i))
 all('[data-go]').forEach((b,i)=>b.onclick=()=>{jump(+b.dataset.go);if(i&&letters[[0,0,2,1][i]].getAttribute('aria-pressed')!=='true')openNote([0,0,2,1][i])})
 function object(parent,id,label){let b=document.createElement('button');b.className='prop';b.setAttribute('aria-label',label);let img=new Image();img.alt='';img.src=art[id];b.append(img);parent.append(b);return b}
@@ -646,18 +646,21 @@ ambientSchedule(4000);
 }
 
 @media (max-width:590px) {
-  .choice.scene, .caseScene.scene { width:calc(100% - 52px); margin-right:52px; }
-  .choice.scene { min-height:145px; }
+  .caseScene.scene { width:calc(100% - 52px); margin-right:52px; }
+  .choice.scene { width:calc(100% - 28px); margin-inline:auto; }
+  .choice.scene { min-height:190px; }
   .choice .prop:not(.clock) { width:33%; bottom:12px; }
+  .choice .prop:first-child { left:9%!important; }
+  .choice .prop:nth-child(2) { right:7%!important; }
   .choice .prop:not(.clock) img { width:min(100%, 78px); margin:0 auto 4px; }
   .choice .tag {
     display:flex; align-items:center; justify-content:center;
     width:100%; min-height:38px; padding:3px 5px;
     white-space:normal; font-size:clamp(11px, 3vw, 14px); line-height:1.15;
   }
-  .choice .clock, .choice.read .clock { top:12px; left:42%; width:16%!important; min-height:32px; }
-  .choice.read { aspect-ratio:auto; padding:145px 10px 10px; }
-  .choice.read .prop:not(.clock) { bottom:auto; top:15px; }
+  .choice .clock, .choice.read .clock { top:26px; left:42%; width:16%!important; min-height:32px; }
+  .choice.read { aspect-ratio:auto; padding:166px 10px 10px; }
+  .choice.read .prop:not(.clock) { bottom:auto; top:27px; }
   .choice .paper {
     position:relative; inset:auto; width:100%; box-sizing:border-box;
     margin:0; padding:12px; font-size:13px;
