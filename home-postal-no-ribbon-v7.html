@@ -9,7 +9,7 @@
 #post-pet #pet-line{box-sizing:border-box;width:100%;padding:4px 8px 0 32px;}
 @media(max-width:600px){#post-pet #pet-line{padding:3px 4px 0 22px;}}
 @media(max-width:380px){#post-pet #pet-line{padding:3px 2px 0 12px;}}
-</style></head><body><style>
+</style><style>#pet-speech.ambient-fade{opacity:0;transition:opacity .35s ease} @media(prefers-reduced-motion:reduce){#pet-speech.ambient-fade{transition:none}}</style></head><body><style>
 *{box-sizing:border-box}
 body{margin:0;color:#714b49;font:16px Georgia,serif}
 main{position:relative;height:100vh;min-height:348px;overflow:hidden;text-align:center;background:radial-gradient(ellipse at 50% 45%,#fffdf6 10%,#fff7ef 52%,#fbe4e5);border:1px solid #ebcebf;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -295,19 +295,45 @@ get('edit-name').onclick=()=>{displayStep('name');input.focus()};
 get('close-welcome').onclick=()=>dialog.close();
 get('finish-letter').onclick=()=>{dialog.close();get('journey').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
-function petSay(text,pose='wave'){clearTimeout(autoTimer);clearInterval(textTimer);clearTimeout(poseTimer);lastFull=text;speech.hidden=false;pet.setAttribute('aria-expanded','true');pet.dataset.pose=pose;line.textContent='';typing=true;let i=0;if(matchMedia('(prefers-reduced-motion: reduce)').matches){line.textContent=text;typing=false}else{textTimer=setInterval(()=>{line.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(textTimer);typing=false}},17)}poseTimer=setTimeout(()=>{pet.dataset.pose='idle'},3500)}
+function petSay(text,pose='wave'){if(!ambientStarting)ambientManual();clearTimeout(autoTimer);clearInterval(textTimer);clearTimeout(poseTimer);lastFull=text;speech.hidden=false;pet.setAttribute('aria-expanded','true');pet.dataset.pose=pose;line.textContent='';typing=true;let i=0;if(matchMedia('(prefers-reduced-motion: reduce)').matches){line.textContent=text;typing=false}else{textTimer=setInterval(()=>{line.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(textTimer);typing=false}},17)}poseTimer=setTimeout(()=>{pet.dataset.pose='idle'},3500)}
 function hidePet(){clearInterval(textTimer);clearTimeout(autoTimer);typing=false;speech.hidden=true;pet.setAttribute('aria-expanded','false');pet.dataset.pose='idle'}
 function greeting(){const name=readName(),n=stamps();return n===4?'Welcome back'+(name?', '+name:'')+'! Our little album is full!':name?'Hello, '+name+'! Ready for another little adventure?':registered()?'Hello again, traveller! Shall we look around?':'Hello there! There’s a little letter waiting for you.'}
-function next(){petTouched=true;clearTimeout(autoTimer);if(typing&&!speech.hidden){clearInterval(textTimer);typing=false;line.textContent=lastFull;return}const name=readName(),n=stamps();const a=[['Have you met the bear? He’s keeping your welcome letter safe.','letter'],['The garden has four little stories. You can also tap any stamp space in our album to visit its chapter!','wave'],[n===4?'All four stamps! What a lovely collection.':'Our little album has '+n+' out of 4 stamps. I wonder what we’ll find next!','letter'],['Take your time'+(name?', '+name:'')+'. I’ll hop along beside you.','idle']];const item=a[index++%a.length];petSay(...item)}
+function next(){ambientManual();petTouched=true;clearTimeout(autoTimer);if(typing&&!speech.hidden){clearInterval(textTimer);typing=false;line.textContent=lastFull;return}const name=readName(),n=stamps();const a=[['Have you met the bear? He’s keeping your welcome letter safe.','letter'],['The garden has four little stories. You can also tap any stamp space in our album to visit its chapter!','wave'],[n===4?'All four stamps! What a lovely collection.':'Our little album has '+n+' out of 4 stamps. I wonder what we’ll find next!','letter'],['Take your time'+(name?', '+name:'')+'. I’ll hop along beside you.','idle']];const item=a[index++%a.length];petSay(...item)}
 pet.onclick=()=>{petTouched=true;if(speech.hidden)petSay(greeting());else next()};
-get('pet-next').onclick=next;get('pet-close').onclick=()=>{petTouched=true;hidePet()};
+get('pet-next').onclick=next;get('pet-close').onclick=()=>{ambientMuted=true;ambientManual();petTouched=true;hidePet()};
 get('pet-album').onclick=()=>{hidePet();window.postalOpenAlbum?.()};
 get('pet-name').onclick=()=>{hidePet();openWelcome(true)};
-let lastCount=stamps();function checkProgress(){const n=stamps();updateSalutation();if(n!==lastCount){const old=lastCount;lastCount=n;if(n>old){petSay(n===4?'We did it'+(readName()?', '+readName():'')+'! All four memories are home!':'Look! We have '+n+' out of 4 stamps now.','wave')}}}
+let lastCount=stamps();function checkProgress(){const n=stamps();updateSalutation();if(n!==lastCount){const old=lastCount;lastCount=n;if(n>old&&!ambientMuted){petSay(n===4?'We did it'+(readName()?', '+readName():'')+'! All four memories are home!':'Look! We have '+n+' out of 4 stamps now.','wave')}}}
 window.addEventListener('storage',e=>{if(e.key===KEY||e.key===NAME)checkProgress()});window.addEventListener('focus',checkProgress);window.addEventListener('pageshow',checkProgress);
-updateSalutation();setTimeout(()=>{if(!petTouched&&!dialog.open){petSay(greeting());autoTimer=setTimeout(()=>{if(!petTouched)hidePet()},8500)}},1100);
+updateSalutation();
 setInterval(()=>{if(speech.hidden&&pet.dataset.pose==='idle'){pet.dataset.pose='sleep';setTimeout(()=>{if(speech.hidden)pet.dataset.pose='idle'},500)}},6400);
 const petals=document.querySelector('.petals');for(let i=0;i<19;i++){const e=document.createElement('span');e.className=i%3?'petal':'heading-spark';e.style.left=((i*37+7)%98)+'%';e.style.setProperty('--delay',(-i*.63)+'s');e.style.setProperty('--dur',(7+i%5)+'s');if(i%3===0){e.textContent='✦';e.style.top=((i*17+17)%85)+'%'}petals.append(e)}
+
+let ambientMuted=false,ambientStarting=false,ambientOpen=false,ambientTimer,ambientSeen=new Set(),ambientFirst=true;
+function ambientManual(){ambientOpen=false;clearTimeout(ambientTimer);speech.classList.remove('ambient-fade');}
+function ambientBlocked(){
+ if(document.hidden)return true;
+ const roots=[document,...Array.from(document.querySelectorAll('*')).map(e=>e.shadowRoot).filter(Boolean)];
+ return roots.some(r=>Array.from(r.querySelectorAll('dialog[open], .pj-overlay:not([hidden]), .sceneOverlay:not([hidden]), [aria-modal="true"]')).some(e=>!e.hidden&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'));
+}
+function ambientSchedule(delay){if(!ambientMuted)setTimeout(ambientTick,delay);}
+function ambientTick(){
+ if(ambientMuted)return;
+ if(!speech.hidden||ambientBlocked()){ambientSchedule(5000);return;}
+ let choices=[['The garden has four little stories. You can also tap any stamp space in our album to visit its chapter!','wave'],['Have you met the bear? He’s keeping your welcome letter safe.','letter']];
+ 
+ let item=ambientFirst?[greeting(),'wave']:choices.filter(x=>!ambientSeen.has(x[0]))[Math.floor(Math.random()*choices.filter(x=>!ambientSeen.has(x[0])).length)];
+ if(!item)return;
+ if(ambientFirst)item=[item[0]+" I'll pop in with little tips along the way. Prefer a quiet journey? Just tap the ×. ♡",item[1]];
+ ambientFirst=false;ambientSeen.add(item[0]);ambientStarting=true;petSay(...item);ambientStarting=false;ambientOpen=true;
+ ambientTimer=setTimeout(()=>{if(!ambientOpen)return;speech.classList.add('ambient-fade');ambientTimer=setTimeout(()=>{if(ambientOpen){hidePet();ambientOpen=false;speech.classList.remove('ambient-fade')}},350)},Math.max(8000,item[0].length*17+6000));
+ ambientSchedule(30000+Math.random()*30000);
+}
+// Keep manual interactions in control and dismiss automatic bubbles when a modal opens.
+speech.addEventListener('pointerdown',ambientManual);pet.addEventListener('pointerdown',ambientManual);
+setInterval(()=>{if(ambientOpen&&(speech.hidden||ambientBlocked())){ambientManual();hidePet();}},500);
+ambientSchedule(4000);
+
 })();
 </script><style>
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600;1,700&family=Nunito:wght@400;600;700&display=swap');

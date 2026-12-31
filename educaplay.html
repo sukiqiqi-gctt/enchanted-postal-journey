@@ -668,14 +668,40 @@ const pet=get('pet-button'),speech=get('pet-speech'),line=get('pet-line');
 let fallback='',typing=false,timer,poseTimer,lastFull='',index=0;
 function readName(){try{return localStorage.getItem(NAME)||fallback}catch{return fallback}}
 function stamps(){try{return new Set(JSON.parse(localStorage.getItem(KEY)||'[]')).size}catch{return 0}}
-function petSay(text,pose='wave'){clearInterval(timer);clearTimeout(poseTimer);lastFull=text;line.textContent='';speech.hidden=false;pet.setAttribute('aria-expanded','true');pet.dataset.pose=pose;let i=0;typing=true;if(matchMedia('(prefers-reduced-motion: reduce)').matches){line.textContent=text;typing=false}else{timer=setInterval(()=>{line.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(timer);typing=false}},17)}poseTimer=setTimeout(()=>pet.dataset.pose='idle',3500)}
+function petSay(text,pose='wave'){if(!ambientStarting)ambientManual();clearInterval(timer);clearTimeout(poseTimer);lastFull=text;line.textContent='';speech.hidden=false;pet.setAttribute('aria-expanded','true');pet.dataset.pose=pose;let i=0;typing=true;if(matchMedia('(prefers-reduced-motion: reduce)').matches){line.textContent=text;typing=false}else{timer=setInterval(()=>{line.textContent=text.slice(0,++i);if(i>=text.length){clearInterval(timer);typing=false}},17)}poseTimer=setTimeout(()=>pet.dataset.pose='idle',3500)}
 function hide(){clearInterval(timer);clearTimeout(poseTimer);typing=false;speech.hidden=true;pet.setAttribute('aria-expanded','false');pet.dataset.pose='idle'}
 const tips=[['Explore the frog, folder, cards, book and scroll to discover how the workshop was prepared.','wave'],['Follow the three stages of guided learning and explore the final quiz and Learning Reports.','letter'],['Look through the workshop photographs to see what happened when preparation met reality.','wave'],['Try the Pedagogical Judgement Lab. Consider the learners and purpose before choosing an approach.','letter']];
-function next(){if(typing){clearInterval(timer);typing=false;line.textContent=lastFull;return}const a=[['Tap the charms on the magical ribbon to travel between chapters anytime!','wave'],...tips,['Our album has '+stamps()+' out of 4 stamps. A souvenir is waiting at the end of this letter.','letter']];petSay(...a[index++%a.length])}
+function next(){ambientManual();if(typing){clearInterval(timer);typing=false;line.textContent=lastFull;return}const a=[['Tap the charms on the magical ribbon to travel between chapters anytime!','wave'],...tips,['Our album has '+stamps()+' out of 4 stamps. A souvenir is waiting at the end of this letter.','letter']];petSay(...a[index++%a.length])}
 pet.onclick=()=>{if(speech.hidden){index=0;petSay('Welcome'+(readName()?', '+readName():'')+'! Shall we explore the Educaplay Game Academy?')}else next()};
-get('pet-next').onclick=next;get('pet-close').onclick=hide;get('pet-album').onclick=()=>{hide();window.postalOpenAlbum?.()};
+get('pet-next').onclick=next;get('pet-close').onclick=()=>{ambientMuted=true;ambientManual();hide()};get('pet-album').onclick=()=>{hide();window.postalOpenAlbum?.()};
 get('pet-name').onclick=()=>{hide();get('nickname-input').value=readName();get('nickname-dialog').showModal()};
 get('nickname-form').onsubmit=e=>{e.preventDefault();fallback=get('nickname-input').value.trim().slice(0,30);try{localStorage.setItem(NAME,fallback)}catch{}get('nickname-dialog').close();petSay(fallback?'Lovely to see you, '+fallback+'!':'Glad you’re here, traveller!')};
 get('nickname-cancel').onclick=()=>get('nickname-dialog').close();
 setInterval(()=>{if(speech.hidden&&pet.dataset.pose==='idle'){pet.dataset.pose='sleep';setTimeout(()=>{if(speech.hidden)pet.dataset.pose='idle'},500)}},6400);
+
+let ambientMuted=false,ambientStarting=false,ambientOpen=false,ambientTimer,ambientSeen=new Set(),ambientFirst=true;
+function ambientManual(){ambientOpen=false;clearTimeout(ambientTimer);speech.classList.remove('ambient-fade');}
+function ambientBlocked(){
+ if(document.hidden)return true;
+ const roots=[document,...Array.from(document.querySelectorAll('*')).map(e=>e.shadowRoot).filter(Boolean)];
+ return roots.some(r=>Array.from(r.querySelectorAll('dialog[open], .pj-overlay:not([hidden]), .sceneOverlay:not([hidden]), [aria-modal="true"]')).some(e=>!e.hidden&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'));
+}
+function ambientSchedule(delay){if(!ambientMuted)setTimeout(ambientTick,delay);}
+function ambientTick(){
+ if(ambientMuted)return;
+ if(!speech.hidden||ambientBlocked()){ambientSchedule(5000);return;}
+ let choices=[['Tap the charms on the magical ribbon to travel between chapters anytime!','wave'],...tips];
+ try{if(!JSON.parse(localStorage.getItem(KEY)||'[]').includes(1))choices.push(['A souvenir is waiting for you at the end of this chapter.','letter'])}catch{}
+ let item=ambientFirst?['Welcome'+(readName()?', '+readName():'')+'! Shall we explore the Educaplay Game Academy?','wave']:choices.filter(x=>!ambientSeen.has(x[0]))[Math.floor(Math.random()*choices.filter(x=>!ambientSeen.has(x[0])).length)];
+ if(!item)return;
+ if(ambientFirst)item=[item[0]+" I'll pop in with little tips along the way. Prefer a quiet journey? Just tap the ×. ♡",item[1]];
+ ambientFirst=false;ambientSeen.add(item[0]);ambientStarting=true;petSay(...item);ambientStarting=false;ambientOpen=true;
+ ambientTimer=setTimeout(()=>{if(!ambientOpen)return;speech.classList.add('ambient-fade');ambientTimer=setTimeout(()=>{if(ambientOpen){hide();ambientOpen=false;speech.classList.remove('ambient-fade')}},350)},Math.max(8000,item[0].length*17+6000));
+ ambientSchedule(30000+Math.random()*30000);
+}
+// Keep manual interactions in control and dismiss automatic bubbles when a modal opens.
+speech.addEventListener('pointerdown',ambientManual);pet.addEventListener('pointerdown',ambientManual);
+setInterval(()=>{if(ambientOpen&&(speech.hidden||ambientBlocked())){ambientManual();hide();}},500);
+ambientSchedule(4000);
+
 })();</script>
