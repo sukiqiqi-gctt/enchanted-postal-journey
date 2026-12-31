@@ -704,4 +704,65 @@ speech.addEventListener('pointerdown',ambientManual);pet.addEventListener('point
 setInterval(()=>{if(ambientOpen&&(speech.hidden||ambientBlocked())){ambientManual();hide();}},500);
 ambientSchedule(4000);
 
-})();</script>
+})();</script><style>
+@media (max-width: 680px) {
+
+.mobile-scene-controls { display:flex; flex-wrap:wrap; gap:8px; margin:12px 0; }
+.mobile-scene-controls button { min-height:44px; padding:8px 12px; border:1px solid #bda78a;
+  border-radius:12px; background:#fff8ec; color:#493657; font:600 14px/1.25 Georgia,serif; }
+.mobile-scene-controls button:disabled { opacity:.48; }
+#qOptions { display:flex; flex-wrap:wrap; gap:6px; }
+#qOptions .choiceSlip { min-height:44px; min-width:70px; }
+#labCard { max-height:75dvh; overflow:auto; overscroll-behavior:contain; }
+#retryQ, #nextQ { min-height:44px; }
+
+}
+@media (min-width:681px) {
+  .mobile-scene-controls { display:none; }
+
+}
+</style>
+<script>
+
+(() => {
+  const groups = [
+    ['#part0 .scene', '#deskFrog, button[onclick^="openDesk"]'],
+    ['#part1 .scene', 'button.rung, #journeyRibbon, button[onclick^="showTime"]:not(.sceneClose)'],
+    ['#part2 .scene', 'button[onclick^="inspectItem"]'],
+    ['.folioRight .folioHeading', '#glass, #labStamp, #labPen']
+  ];
+  for (const [anchorSelector, controls] of groups) {
+    const anchor = document.querySelector(anchorSelector);
+    if (!anchor) continue;
+    const scene = anchor.closest('section') || document;
+    const originals = [...scene.querySelectorAll(controls)];
+    if (!originals.length) continue;
+    const toolbar = document.createElement('div');
+    toolbar.className = 'mobile-scene-controls';
+    toolbar.setAttribute('role', 'group');
+    toolbar.setAttribute('aria-label', 'Touch controls');
+    for (const original of originals) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = original.getAttribute('aria-label') || original.textContent.trim();
+      if (original.id === 'journeyRibbon') button.textContent = 'Play all three steps';
+      const sync = () => {
+        button.disabled = original.disabled;
+        for (const attr of ['aria-pressed', 'aria-expanded']) {
+          if (original.hasAttribute(attr)) button.setAttribute(attr, original.getAttribute(attr));
+          else button.removeAttribute(attr);
+        }
+      };
+      sync();
+      new MutationObserver(sync).observe(original, {
+        attributes:true, attributeFilter:['disabled','aria-pressed','aria-expanded']
+      });
+      button.addEventListener('click', () => original.click());
+      toolbar.append(button);
+    }
+    if (anchor.matches(".scene")) anchor.before(toolbar);
+    else anchor.after(toolbar);
+  }
+})();
+
+</script>

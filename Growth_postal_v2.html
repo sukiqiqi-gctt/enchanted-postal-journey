@@ -621,4 +621,14 @@ setInterval(()=>{if(ambientOpen&&(speech.hidden||ambientBlocked())){ambientManua
 ambientSchedule(4000);
 
 })();</script>
-</html>
+</html><style>
+@media (max-width: 680px) {
+
+.gpart, .switchB, .returnB, .lpFinish, .lpReplay, .accessRoute, .vpTurn {
+  min-height:44px;
+  touch-action:manipulation;
+}
+.gpart, .accessRoute { min-width:44px; }
+
+}
+</style>
